@@ -2,7 +2,7 @@ import express from 'express'
 import type {
   GraderData,
   ServerPostRequest,
-  ServerPutRequest,
+  ServerMilestoneAttachmentRequest,
   ProgramOptions,
   ThesisData,
   User,
@@ -491,7 +491,7 @@ studentRouter.post(
   '/theses/:id/milestone-attachment',
   ethesisUserHandler,
   parseMilestoneFile,
-  async (req: ServerPutRequest, res: any) => {
+  async (req: ServerMilestoneAttachmentRequest, res: any) => {
     //@ts-expect-error it only need isAdmin in this case
     const thesis = await fetchThesisById(req.params.id as string, {
       isAdmin: true,
@@ -508,13 +508,13 @@ studentRouter.post(
       return
     }
 
-    await saveMilestoneAttachment(thesis, req.file)
+    await saveMilestoneAttachment(thesis, req.file, req.body?.url)
     res.status(204).send()
   }
 )
 
 studentRouter.delete(
-  '/theses/:id/milestone-attachment/:filename',
+  '/theses/:id/milestone-attachment/:attachmentId',
   ethesisUserHandler,
   async (req: RequestWithUser, res: any) => {
     //@ts-expect-error it only need isAdmin in this case
@@ -531,7 +531,7 @@ studentRouter.delete(
       return
     }
 
-    await deleteMilestoneAttachment(thesis, req.params.filename as string)
+    await deleteMilestoneAttachment(thesis, req.params.attachmentId as string)
     res.status(204).send()
   }
 )

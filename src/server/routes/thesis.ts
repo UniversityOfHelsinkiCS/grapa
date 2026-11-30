@@ -6,6 +6,7 @@ import type {
   ServerGetRequest,
   ServerPostRequest,
   ServerPutRequest,
+  ServerMilestoneAttachmentRequest,
   ProgramOptions,
 } from '../types.ts'
 import parseFormDataJson from '../middleware/parseFormDataJson.ts'
@@ -310,7 +311,7 @@ thesisRouter.post(
   getEthesisAdminStatus,
   parseMilestoneFile,
   // @ts-expect-error the user middleware updates the req object with user field
-  async (req: ServerPutRequest, res: Response) => {
+  async (req: ServerMilestoneAttachmentRequest, res: Response) => {
     const thesis = await fetchThesisById(req.params.id as string, req.user)
 
     if (!thesis) {
@@ -319,13 +320,13 @@ thesisRouter.post(
       return
     }
 
-    await saveMilestoneAttachment(thesis, req.file)
+    await saveMilestoneAttachment(thesis, req.file, req.body?.url)
     res.status(204).send()
   }
 )
 
 thesisRouter.delete(
-  '/:id/milestone-attachment/:filename',
+  '/:id/milestone-attachment/:attachmentId',
   ethesisUserHandler,
   getEthesisAdminStatus,
   // @ts-expect-error the user middleware updates the req object with user field
@@ -337,7 +338,7 @@ thesisRouter.delete(
       return
     }
 
-    await deleteMilestoneAttachment(thesis, req.params.filename as string)
+    await deleteMilestoneAttachment(thesis, req.params.attachmentId as string)
     res.status(204).send()
   }
 )

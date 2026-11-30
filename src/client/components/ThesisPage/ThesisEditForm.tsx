@@ -8,7 +8,7 @@ import { useSelector } from '@tanstack/react-form'
 
 import { EmployeeUser as User } from '@backend/validators/userResponse'
 import { TranslationLanguage } from '@backend/validators/departmentResponse'
-import { ThesisData } from '@backend/validators/thesisResponse'
+import { FileData, ThesisData } from '@backend/validators/thesisResponse'
 import BookmarkIcon from '@mui/icons-material/Bookmark'
 import {
   Autocomplete,
@@ -55,6 +55,8 @@ import { ProgramData as Program } from '@backend/validators/programResponse'
 import { StatusLocale } from '../../types'
 import FileDropzone from './Dropzone/Dropzone'
 import FilePreview from './Dropzone/FilePreview'
+import AttachmentLinkInput from './Dropzone/AttachmentLinkInput'
+import { isStoredAttachment } from './Dropzone/attachmentLinkProps'
 import TargetDateSelect from './TargetDateSelect'
 import Popup from '../Common/Popup'
 
@@ -235,6 +237,9 @@ const ThesisEditForm = ({
 
   const selectedProgram =
     programs && programs.find((program) => program.id === currentProgramId)
+  const allowAttachmentLinks = Boolean(
+    selectedProgram?.options?.allowAttachmentLinks
+  )
 
   function validateForm(
     payload: Partial<ThesisData>
@@ -392,6 +397,20 @@ const ThesisEditForm = ({
     form.setFieldValue('graders', oldValues.graders.slice(0, newMaxGraders))
     form.setFieldValue('milestone', undefined)
     form.setFieldValue('milestoneVersion', undefined)
+
+    // Saved links stay, as they do when the program option is turned off
+    if (!newProgram?.options?.allowAttachmentLinks) {
+      const isNewLink = (value: FileData | File | undefined) =>
+        isStoredAttachment(value) && Boolean(value.url) && !value.id
+
+      if (isNewLink(oldValues.researchPlan)) {
+        form.setFieldValue('researchPlan', undefined)
+      }
+      if (isNewLink(oldValues.waysOfWorking)) {
+        form.setFieldValue('waysOfWorking', undefined)
+        form.setFieldValue('waysOfWorkingValidUntil', null)
+      }
+    }
 
     errors.clear('programId')
   }
@@ -1239,6 +1258,18 @@ const ThesisEditForm = ({
                           : {}),
                       }}
                     />
+                    {!field.state.value && allowAttachmentLinks && (
+                      <AttachmentLinkInput
+                        id="researchPlan-link"
+                        label={t('thesisForm:researchPlanLink')}
+                        onSubmit={(url) =>
+                          focusAfter(() => {
+                            field.handleChange({ url, name: url })
+                            errors.clear('researchPlan')
+                          }, 'researchPlan-remove')
+                        }
+                      />
+                    )}
                     {field.state.value && (
                       <FilePreview
                         file={field.state.value}
@@ -1280,6 +1311,18 @@ const ThesisEditForm = ({
                         type: 'file',
                       }}
                     />
+                    {!field.state.value && allowAttachmentLinks && (
+                      <AttachmentLinkInput
+                        id="waysOfWorking-link"
+                        label={t('thesisForm:waysOfWorkingLink')}
+                        onSubmit={(url) =>
+                          focusAfter(() => {
+                            field.handleChange({ url, name: url })
+                            errors.clear('waysOfWorking')
+                          }, 'waysOfWorking-remove')
+                        }
+                      />
+                    )}
                     {field.state.value && (
                       <FilePreview
                         file={field.state.value}

@@ -16,11 +16,13 @@ class Attachment extends Model<
 
   declare thesisId: string
 
-  declare filename: string
+  declare filename: string | null
 
   declare originalname: string
 
-  declare mimetype: string
+  declare mimetype: string | null
+
+  declare url?: string | null
 
   declare label: string
 
@@ -50,7 +52,7 @@ Attachment.init(
       field: 'file_name',
     },
     originalname: {
-      type: DataTypes.STRING,
+      type: DataTypes.STRING(2048),
       allowNull: true,
       field: 'original_name',
     },
@@ -61,6 +63,10 @@ Attachment.init(
     },
     label: {
       type: DataTypes.STRING,
+      allowNull: true,
+    },
+    url: {
+      type: DataTypes.STRING(2048),
       allowNull: true,
     },
     milestone: {

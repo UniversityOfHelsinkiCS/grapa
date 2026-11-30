@@ -308,6 +308,9 @@ export const ProgressView = ({
                         canManageMilestoneFiles &&
                         label.milestone_index === nextMilestoneIndex
                       }
+                      allowLinks={Boolean(
+                        thesis.program.options?.allowAttachmentLinks
+                      )}
                       isStudentView={isStudentView}
                     />
                   )}

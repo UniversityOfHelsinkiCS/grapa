@@ -967,4 +967,111 @@ describe('ThesisEditForm', () => {
       ).not.toBeInTheDocument()
     })
   })
+
+  describe('when the program allows attachment links', () => {
+    const renderForm = (
+      options: Record<string, unknown>,
+      otherPrograms: unknown[] = []
+    ) => {
+      void initializeI18n()
+
+      render(
+        <LocalizationProvider dateAdapter={AdapterDayjs}>
+          <ThesisEditForm
+            formTitle="Test"
+            isStudentView={false}
+            programs={[{ ...programs[1], options }, ...otherPrograms]}
+            initialThesis={
+              {
+                programId: programs[1].id,
+                supervisions: [],
+                seminarSupervisions: [],
+                authors: [],
+                approvers: [],
+                graders: [],
+                topic: '',
+                status: 'PLANNING',
+              } as never
+            }
+            onClose={mockOnClose}
+            onSubmit={mockOnSubmit}
+          />
+        </LocalizationProvider>
+      )
+    }
+
+    const linkInputLabel = 'Tai anna linkki aihekuvaukseen'
+
+    it('does not offer links when the option is off', () => {
+      renderForm({ ...programs[1].options })
+
+      expect(screen.queryByLabelText(linkInputLabel)).not.toBeInTheDocument()
+    })
+
+    it('rejects a link that is not http(s)', async () => {
+      renderForm({ ...programs[1].options, allowAttachmentLinks: true })
+      const user = userEvent.setup()
+
+      await user.type(
+        screen.getByLabelText(linkInputLabel),
+        'javascript:alert(1)'
+      )
+      await user.click(
+        screen.getAllByRole('button', { name: 'Lisää linkki' })[0]
+      )
+
+      expect(screen.getByLabelText(linkInputLabel)).toHaveAttribute(
+        'aria-invalid',
+        'true'
+      )
+      expect(
+        screen.queryByRole('link', { name: 'javascript:alert(1)' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('sets the research plan to the given link', async () => {
+      renderForm({ ...programs[1].options, allowAttachmentLinks: true })
+      const user = userEvent.setup()
+      const url = 'https://example.com/plan'
+
+      await user.type(screen.getByLabelText(linkInputLabel), url)
+      await user.click(
+        screen.getAllByRole('button', { name: 'Lisää linkki' })[0]
+      )
+
+      const link = await screen.findByRole('link', { name: url })
+      expect(link).toHaveAttribute('href', url)
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(screen.queryByLabelText(linkInputLabel)).not.toBeInTheDocument()
+    })
+
+    it('sets the research plan when the link is submitted with enter', async () => {
+      renderForm({ ...programs[1].options, allowAttachmentLinks: true })
+      const user = userEvent.setup()
+      const url = 'https://example.com/plan'
+
+      await user.type(screen.getByLabelText(linkInputLabel), `${url}{Enter}`)
+
+      expect(await screen.findByRole('link', { name: url })).toBeInTheDocument()
+      expect(mockOnSubmit).not.toHaveBeenCalled()
+    })
+
+    it('clears a new link when switching to a program without links', async () => {
+      renderForm({ ...programs[1].options, allowAttachmentLinks: true }, [
+        programs[2],
+      ])
+      const user = userEvent.setup()
+      const url = 'https://example.com/plan'
+
+      await user.type(screen.getByLabelText(linkInputLabel), `${url}{Enter}`)
+      expect(await screen.findByRole('link', { name: url })).toBeInTheDocument()
+
+      await user.click(screen.getAllByRole('combobox')[0])
+      await user.click(
+        screen.getByTestId(`program-select-item-${programs[2].id}`)
+      )
+
+      expect(screen.queryByRole('link', { name: url })).not.toBeInTheDocument()
+    })
+  })
 })

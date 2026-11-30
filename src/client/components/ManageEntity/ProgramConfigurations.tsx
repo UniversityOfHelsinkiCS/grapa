@@ -52,6 +52,7 @@ export const PROGRAM_OPTIONS = createOptions({
   allowMultipleSeminarResponsibles: { type: 'boolean' },
   allowStudentStartedProcess: { type: 'boolean' },
   waysOfWorkingRequired: { type: 'boolean' },
+  allowAttachmentLinks: { type: 'boolean' },
   allowMultipleAuthors: { type: 'boolean' },
   hideSendToEthesis: { type: 'boolean' },
   useMilestones: { type: 'boolean' },

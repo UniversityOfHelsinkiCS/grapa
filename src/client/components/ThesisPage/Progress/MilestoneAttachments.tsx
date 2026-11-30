@@ -2,12 +2,17 @@ import { useState } from 'react'
 import { ErrorCode, useDropzone } from 'react-dropzone-esm'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Link, Stack, Typography } from '@mui/material'
-import { DescriptionOutlined, FileUploadOutlined } from '@mui/icons-material'
+import {
+  DescriptionOutlined,
+  FileUploadOutlined,
+  InsertLink,
+} from '@mui/icons-material'
 import { FileData } from '@backend/validators/thesisResponse'
 
 import FilePreview from '../Dropzone/FilePreview'
+import MilestoneLinkButton from './MilestoneLinkButton'
+import { getAttachmentLinkProps } from '../Dropzone/attachmentLinkProps'
 import {
-  BASE_PATH,
   MAX_MILESTONE_ATTACHMENTS,
   MAX_UPLOAD_SIZE_BYTES,
   MAX_UPLOAD_SIZE_MB,
@@ -16,8 +21,9 @@ import { useMilestoneAttachmentMutation } from '../../../hooks/useThesesMutation
 
 interface MilestoneAttachmentsProps {
   thesisId: string
-  attachments: FileData[]
+  attachments: (FileData & { id: string })[]
   canManage: boolean
+  allowLinks: boolean
   isStudentView: boolean
 }
 
@@ -25,6 +31,7 @@ export const MilestoneAttachments = ({
   thesisId,
   attachments,
   canManage,
+  allowLinks,
   isStudentView,
 }: MilestoneAttachmentsProps) => {
   const { t } = useTranslation()
@@ -60,8 +67,8 @@ export const MilestoneAttachments = ({
       <Stack sx={{ mt: 1, gap: 0.5, alignItems: 'flex-start' }}>
         {attachments.map((attachment) => (
           <Link
-            key={attachment.filename}
-            href={`${BASE_PATH}/api/${isStudentView ? 'student/' : ''}attachments/${attachment.filename}`}
+            key={attachment.id}
+            {...getAttachmentLinkProps(attachment, isStudentView)}
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -70,7 +77,11 @@ export const MilestoneAttachments = ({
               wordBreak: 'break-word',
             }}
           >
-            <DescriptionOutlined fontSize="small" aria-hidden />
+            {attachment.url ? (
+              <InsertLink fontSize="small" aria-hidden />
+            ) : (
+              <DescriptionOutlined fontSize="small" aria-hidden />
+            )}
             {attachment.name}
           </Link>
         ))}
@@ -82,11 +93,11 @@ export const MilestoneAttachments = ({
     <Stack sx={{ mt: 1, gap: 1, alignItems: 'flex-start' }}>
       {attachments.map((attachment) => (
         <FilePreview
-          key={attachment.filename}
+          key={attachment.id}
           file={attachment}
           isStudentView={isStudentView}
           onDelete={() =>
-            mutation.mutate({ thesisId, deleteFilename: attachment.filename })
+            mutation.mutate({ thesisId, deleteId: attachment.id })
           }
         />
       ))}
@@ -105,6 +116,15 @@ export const MilestoneAttachments = ({
           >
             {t('progressView:uploadFile')}
           </Button>
+          {allowLinks && (
+            <MilestoneLinkButton
+              disabled={mutation.isPending}
+              onSubmit={(link) => {
+                setRejection(null)
+                mutation.mutate({ thesisId, link })
+              }}
+            />
+          )}
         </>
       )}
       <Typography sx={{ fontSize: 'small', color: 'text.secondary' }}>
@@ -123,7 +143,11 @@ export const MilestoneAttachments = ({
       ) : (
         (rejection === 'invalid' || mutation.isError) && (
           <Alert severity="error" sx={{ py: 0, fontSize: 'small' }}>
-            {t('progressView:milestoneFileError', { size: MAX_UPLOAD_SIZE_MB })}
+            {mutation.isError && mutation.variables?.link
+              ? t('progressView:milestoneLinkError')
+              : t('progressView:milestoneFileError', {
+                  size: MAX_UPLOAD_SIZE_MB,
+                })}
           </Alert>
         )
       )}

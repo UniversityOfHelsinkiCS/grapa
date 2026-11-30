@@ -210,6 +210,13 @@
       "enableConfirm": "Oletko varma, että haluat vaatia työskentelysopimuksen?",
       "disableConfirm": "Oletko varma, että haluat poistaa työskentelysopimuksen vaatimuksen?"
     },
+    "allowAttachmentLinks": {
+      "toggle": "Salli linkit tiedostojen sijaan",
+      "tooltip": "Käyttäjät voivat antaa linkin tiedoston lataamisen sijaan aihekuvaukselle, työskentelysopimukselle ja etappien tiedostoille",
+      "confirmTitle": "Vahvista liitelinkkien asetus",
+      "enableConfirm": "Oletko varma, että haluat sallia linkit tiedostojen sijaan?",
+      "disableConfirm": "Oletko varma, että haluat estää linkit? Olemassa olevat linkit säilyvät."
+    },
     "hideSendToEthesis": {
       "toggle": "Piilota \"Lähetä E-thesikseen\"-toiminnallisuus",
       "tooltip": "Piilottaa E-thesikseen lähettämisen toiminnallisuuden koulutusohjelmasta",
@@ -356,6 +363,7 @@
     "duplicateGraderEmailsContent": "Tarkista arvioijien sähköpostiosoitteet. Arvioijien sähköpostiosoitteet tulee olla uniikkeja",
     "researchPlan": "Lataa kelvollinen aihekuvaustiedosto",
     "waysOfWorking": "Lataa kelvollinen työskentelytavat-tiedosto",
+    "attachmentLink": "Anna kelvollinen linkki, joka alkaa http:// tai https://",
     "waysOfWorkingValidUntil": "Anna työskentelysopimuksen voimassaolopäivä",
     "startDate": "Aloituspäivän on oltava ennen tavoitepäivää",
     "targetDate": "Tavoitepäivän on oltava aloituspäivän jälkeen",
@@ -425,6 +433,9 @@
     "waysOfWorking": "Työskentelytavat",
     "editThesisDialog": "Muokkaa tutkielmaa",
     "uploadWaysOfWorking": "Lataa työskentelysopimus",
+    "waysOfWorkingLink": "Tai anna linkki työskentelysopimukseen",
+    "researchPlanLink": "Tai anna linkki aihekuvaukseen",
+    "addLink": "Lisää linkki",
     "waysOfWorkingValidUntil": "Työskentelysopimus voimassa",
     "uploadResearchPlan": "Lataa aihekuvaus",
     "waysOfWorkingHelperText": "Työskentelysopimus on pakollinen, jos se vaaditaan koulutusohjelmassa",
@@ -643,7 +654,9 @@
     "cancelButton": "Peru",
     "inProgress": "Käynnissä",
     "milestoneFileError": "Tiedoston tallentaminen epäonnistui. Vain enintään {{size}} Mt:n PDF-tiedostot ovat sallittuja.",
+    "milestoneLinkError": "Linkin tallentaminen epäonnistui. Tarkista linkki ja yritä uudelleen.",
     "uploadFile": "Lataa tiedostoja",
+    "link": "Linkki",
     "milestoneFileCount": "{{count}} / {{max}} tiedostoa",
     "milestoneFileLimitError": "Etapilla voi olla enintään {{max}} tiedostoa. Voit lisätä vielä {{count}}.",
     "doneButtonUploadHint": "Lataa etapin tiedostot ennen kuin merkitset sen tehdyksi",

@@ -212,6 +212,13 @@
       "enableConfirm": "Är du säker på att du vill kräva en överenskommelse om handledning?",
       "disableConfirm": "Är du säker på att du vill inaktivera kravet på en överenskommelse om handledning?"
     },
+    "allowAttachmentLinks": {
+      "toggle": "Tillåt länkar i stället för filer",
+      "tooltip": "Användare kan ge en länk i stället för att ladda upp en fil för ämnesbeskrivningen, överenskommelsen om handledning och milstolparnas filer",
+      "confirmTitle": "Bekräfta inställning för bilagelänkar",
+      "enableConfirm": "Är du säker på att du vill tillåta länkar i stället för filer?",
+      "disableConfirm": "Är du säker på att du vill förbjuda länkar? Befintliga länkar behålls."
+    },
     "hideSendToEthesis": {
       "toggle": "Dölj \"Skicka till E-thesis\" funktionen",
       "tooltip": "Döljer funktionen för att skicka till E-thesis från utbildningsprogrammet",
@@ -358,6 +365,7 @@
     "duplicateGraderEmailsContent": "Vänligen kontrollera bedömarnas e-postadresser. Bedömarna måste ha unika e-postadresser",
     "researchPlan": "Vänligen ladda upp en giltig ämnesbeskrivning (PDF)",
     "waysOfWorking": "Vänligen ladda upp ett giltigt dokument för överenskommelse om handledning",
+    "attachmentLink": "Ange en giltig länk som börjar med http:// eller https://",
     "waysOfWorkingValidUntil": "Vänligen ange giltighetsdatum för överenskommelsen om handledning",
     "startDate": "Startdatum måste vara före måldatumet",
     "targetDate": "Måldatum måste vara efter startdatumet",
@@ -427,6 +435,9 @@
     "waysOfWorking": "Överenskommelse om handledning",
     "editThesisDialog": "Redigera avhandling",
     "uploadWaysOfWorking": "Ladda upp överenskommelse om handledning",
+    "waysOfWorkingLink": "Eller ge en länk till överenskommelsen om handledning",
+    "researchPlanLink": "Eller ge en länk till ämnesbeskrivningen",
+    "addLink": "Lägg till länk",
     "waysOfWorkingValidUntil": "Överenskommelse om handledning giltig till",
     "waysOfWorkingHelperText": "Överenskommelse om handledning är obligatorisk om den krävs i programmet",
     "uploadResearchPlan": "Ladda upp ämnesbeskrivning",
@@ -644,7 +655,9 @@
     "cancelButton": "Avbryt",
     "inProgress": "Pågår",
     "milestoneFileError": "Det gick inte att spara filen. Endast PDF-filer på högst {{size}} MB är tillåtna.",
+    "milestoneLinkError": "Det gick inte att spara länken. Kontrollera länken och försök igen.",
     "uploadFile": "Ladda upp filer",
+    "link": "Länk",
     "milestoneFileCount": "{{count}} / {{max}} filer",
     "milestoneFileLimitError": "En milstolpe kan ha högst {{max}} filer. Du kan lägga till {{count}} till.",
     "doneButtonUploadHint": "Ladda upp milstolpens filer innan du markerar den som klar",

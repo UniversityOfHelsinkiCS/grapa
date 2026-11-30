@@ -29,9 +29,11 @@ export const EmployeeGraderSchema = z.object({
 })
 
 export const FileDataSchema = z.object({
-  filename: z.string(),
+  id: z.string().optional(),
+  filename: z.string().nullable().optional(),
   name: z.string(),
-  mimetype: z.string(),
+  mimetype: z.string().nullable().optional(),
+  url: z.string().nullable().optional(),
 })
 
 export const EmployeeThesisSchema = z.object({

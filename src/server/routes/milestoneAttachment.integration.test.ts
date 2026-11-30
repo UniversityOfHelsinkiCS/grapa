@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import fs from 'fs'
 import supertest from 'supertest'
 import app from '../index'
 import { MAX_MILESTONE_ATTACHMENTS, MAX_UPLOAD_SIZE_BYTES } from '../../config'
@@ -309,10 +310,12 @@ describe('milestone attachments', () => {
     })
 
     const expectedAttachments = [1, 2].map((milestone) => ({
+      id: expect.any(String),
       milestone,
       filename: `milestone-file-${milestone}`,
       name: `milestone-${milestone}.pdf`,
       mimetype: 'application/pdf',
+      url: null as string | null,
       createdAt: expect.any(String),
     }))
 
@@ -332,8 +335,12 @@ describe('milestone attachments', () => {
       }
     )
 
-    const removePath = (role: Role, filename: string) =>
-      `${path(role)}/${filename}`
+    const remove = async (role: Role, filename: string) => {
+      const attachment = await Attachment.findOne({ where: { filename } })
+      return request
+        .delete(`${path(role)}/${attachment?.id ?? filename}`)
+        .set(headers[role])
+    }
 
     it.each<Role>([
       'student',
@@ -354,9 +361,7 @@ describe('milestone attachments', () => {
           mimetype: 'application/pdf',
         })
 
-        const response = await request
-          .delete(removePath(role, 'milestone-file-2'))
-          .set(headers[role])
+        const response = await remove(role, 'milestone-file-2')
 
         expect(response.status).toEqual(204)
         const attachments = await getMilestoneAttachments()
@@ -372,9 +377,7 @@ describe('milestone attachments', () => {
       ['a research plan', 'research-plan-file'],
       ['a file that does not exist', 'missing-file'],
     ])('does not remove %s', async (_, filename) => {
-      const response = await request
-        .delete(removePath('student', filename))
-        .set(headers.student)
+      const response = await remove('student', filename)
 
       expect(response.status).toEqual(404)
       expect(await getMilestoneAttachments()).toHaveLength(2)
@@ -418,9 +421,7 @@ describe('milestone attachments', () => {
           mimetype: 'application/pdf',
         })
 
-        const response = await request
-          .delete(removePath(role, 'other-thesis-file'))
-          .set(headers[role])
+        const response = await remove(role, 'other-thesis-file')
 
         expect(response.status).toEqual(404)
         expect(
@@ -431,18 +432,14 @@ describe('milestone attachments', () => {
     )
 
     it('rejects removal by students who are not authors', async () => {
-      const response = await request
-        .delete(removePath('otherStudent', 'milestone-file-2'))
-        .set(headers.otherStudent)
+      const response = await remove('otherStudent', 'milestone-file-2')
 
       expect(response.status).toEqual(401)
       expect(await getMilestoneAttachments()).toHaveLength(2)
     })
 
     it('rejects removal by employees without access to the thesis', async () => {
-      const response = await request
-        .delete(removePath('otherEmployee', 'milestone-file-2'))
-        .set(headers.otherEmployee)
+      const response = await remove('otherEmployee', 'milestone-file-2')
 
       expect(response.status).toEqual(404)
       expect(await getMilestoneAttachments()).toHaveLength(2)
@@ -651,6 +648,284 @@ describe('milestone attachments', () => {
 
       expect(response.status).toEqual(200)
       expect((await getResearchPlan())?.originalname).toEqual('new-plan.pdf')
+    })
+  })
+
+  describe('links', () => {
+    const LINK = 'https://drive.example.com/plan'
+    const LONG_LINK = `https://drive.example.com/${'a'.repeat(1000)}`
+
+    const enableLinks = async (enabled = true) => {
+      const program = await Program.findByPk(PROGRAM_ID)
+      await program.update({
+        options: { ...program.options, allowAttachmentLinks: enabled },
+      })
+    }
+
+    const addLink = (role: Role, url: unknown = LINK) =>
+      request.post(path(role)).set(headers[role]).send({ url })
+
+    beforeEach(() => enableLinks())
+
+    describe('for milestones', () => {
+      it.each<Role>(['student', 'supervisor'])(
+        'lets the %s add a link to the milestone being worked on',
+        async (role) => {
+          const response = await addLink(role)
+
+          expect(response.status).toEqual(204)
+          const attachments = await getMilestoneAttachments()
+          expect(attachments).toHaveLength(1)
+          expect(attachments[0]).toMatchObject({
+            milestone: 2,
+            url: LINK,
+            originalname: LINK,
+            filename: null,
+            mimetype: null,
+          })
+        }
+      )
+
+      it('returns the link with the thesis', async () => {
+        await addLink('student')
+
+        const { body } = await request
+          .get(`/api/student/theses/${thesis.id}`)
+          .set(headers.student)
+
+        expect(body.milestoneAttachments).toEqual([
+          expect.objectContaining({ url: LINK, name: LINK, filename: null }),
+        ])
+      })
+
+      it('rejects links when the program option is disabled', async () => {
+        await enableLinks(false)
+
+        expect((await addLink('supervisor')).status).toEqual(400)
+        expect(await getMilestoneAttachments()).toHaveLength(0)
+      })
+
+      it.each([
+        'javascript:alert(1)',
+        'ftp://example.com/file',
+        'not a url',
+        42,
+        `https://example.com/${'a'.repeat(2048)}`,
+      ])('rejects the link %s', async (url) => {
+        expect((await addLink('supervisor', url)).status).toEqual(400)
+        expect(await getMilestoneAttachments()).toHaveLength(0)
+      })
+
+      it('saves a long link', async () => {
+        expect((await addLink('student', LONG_LINK)).status).toEqual(204)
+
+        const attachments = await getMilestoneAttachments()
+        expect(attachments[0]).toMatchObject({
+          url: LONG_LINK,
+          originalname: LONG_LINK,
+        })
+      })
+
+      it('counts links and files towards the same limit', async () => {
+        for (let i = 0; i < MAX_MILESTONE_ATTACHMENTS - 1; i++) {
+          expect((await upload('student', `file-${i}.pdf`)).status).toEqual(204)
+        }
+        expect((await addLink('student')).status).toEqual(204)
+
+        expect((await addLink('student')).status).toEqual(400)
+        expect((await upload('student')).status).toEqual(400)
+        expect(await getMilestoneAttachments()).toHaveLength(
+          MAX_MILESTONE_ATTACHMENTS
+        )
+      })
+
+      it('rejects students who are not authors', async () => {
+        expect((await addLink('otherStudent')).status).toEqual(401)
+        expect(await getMilestoneAttachments()).toHaveLength(0)
+      })
+
+      it.each<Role>(['student', 'supervisor'])(
+        'lets the %s remove a link of the milestone being worked on',
+        async (role) => {
+          await addLink('student')
+          const [link] = await getMilestoneAttachments()
+
+          const response = await request
+            .delete(`${path(role)}/${link.id}`)
+            .set(headers[role])
+
+          expect(response.status).toEqual(204)
+          expect(await getMilestoneAttachments()).toHaveLength(0)
+        }
+      )
+
+      it('does not remove a link of a done milestone', async () => {
+        const link = await Attachment.create({
+          thesisId: thesis.id,
+          label: 'milestone',
+          milestone: 1,
+          url: LINK,
+          originalname: LINK,
+        })
+
+        const response = await request
+          .delete(`${path('student')}/${link.id}`)
+          .set(headers.student)
+
+        expect(response.status).toEqual(404)
+        expect(await getMilestoneAttachments()).toHaveLength(1)
+      })
+    })
+
+    describe('for the research plan', () => {
+      const getResearchPlan = () =>
+        Attachment.findOne({
+          where: { thesisId: thesis.id, label: 'researchPlan' },
+        })
+
+      const updateThesis = async (change: Record<string, unknown>) => {
+        const { body: original } = await request
+          .get(`/api/theses/${thesis.id}`)
+          .set(headers.supervisor)
+
+        return request
+          .put(`/api/theses/${thesis.id}`)
+          .set(headers.supervisor)
+          .field('json', JSON.stringify({ ...original, ...change }))
+      }
+
+      beforeEach(async () => {
+        await Grader.create({
+          userId: 'hy-hlo-supervisor-1',
+          thesisId: thesis.id,
+          isPrimaryGrader: true,
+        })
+        await Attachment.create({
+          thesisId: thesis.id,
+          label: 'researchPlan',
+          filename: 'research-plan-file',
+          originalname: 'research-plan.pdf',
+          mimetype: 'application/pdf',
+        })
+      })
+
+      it('replaces the file with a link', async () => {
+        const unlink = vi.spyOn(fs, 'unlinkSync')
+        const response = await updateThesis({
+          researchPlan: { url: LINK, name: LINK },
+        })
+
+        expect(unlink).toHaveBeenCalledWith(
+          expect.stringContaining('research-plan-file')
+        )
+        unlink.mockRestore()
+
+        expect(response.status).toEqual(200)
+        expect(response.body.researchPlan).toMatchObject({
+          url: LINK,
+          name: LINK,
+          filename: null,
+        })
+        expect(await getResearchPlan()).toMatchObject({
+          url: LINK,
+          filename: null,
+          mimetype: null,
+        })
+      })
+
+      it('replaces the file with a long link', async () => {
+        const response = await updateThesis({
+          researchPlan: { url: LONG_LINK, name: LONG_LINK },
+        })
+
+        expect(response.status).toEqual(200)
+        expect(await getResearchPlan()).toMatchObject({
+          url: LONG_LINK,
+          originalname: LONG_LINK,
+        })
+      })
+
+      it('rejects a new link when the program option is disabled', async () => {
+        await enableLinks(false)
+
+        const response = await updateThesis({
+          researchPlan: { url: LINK, name: LINK },
+        })
+
+        expect(response.status).toEqual(400)
+        expect((await getResearchPlan())?.filename).toEqual(
+          'research-plan-file'
+        )
+      })
+
+      it('keeps an existing link after the program option is disabled', async () => {
+        await updateThesis({ researchPlan: { url: LINK, name: LINK } })
+        await enableLinks(false)
+
+        const response = await updateThesis({ topic: 'New topic' })
+
+        expect(response.status).toEqual(200)
+        expect((await getResearchPlan())?.url).toEqual(LINK)
+      })
+
+      it('keeps the replaced file when the update is rejected', async () => {
+        await enableLinks(false)
+        const unlink = vi.spyOn(fs, 'unlinkSync')
+        const { body: original } = await request
+          .get(`/api/theses/${thesis.id}`)
+          .set(headers.supervisor)
+
+        const response = await request
+          .put(`/api/theses/${thesis.id}`)
+          .set(headers.supervisor)
+          .field(
+            'json',
+            JSON.stringify({
+              ...original,
+              waysOfWorking: { url: LINK, name: LINK },
+            })
+          )
+          .attach('researchPlan', ...pdf('new-plan.pdf'))
+
+        expect(response.status).toEqual(400)
+        expect((await getResearchPlan())?.filename).toEqual(
+          'research-plan-file'
+        )
+        expect(unlink).not.toHaveBeenCalledWith(
+          expect.stringContaining('research-plan-file')
+        )
+        unlink.mockRestore()
+      })
+
+      it('rejects a link that is not http(s)', async () => {
+        const response = await updateThesis({
+          researchPlan: { url: 'javascript:alert(1)', name: 'plan' },
+        })
+
+        expect(response.status).toEqual(400)
+        expect((await getResearchPlan())?.filename).toEqual(
+          'research-plan-file'
+        )
+      })
+
+      it('replaces a link with a file', async () => {
+        await updateThesis({ researchPlan: { url: LINK, name: LINK } })
+        const { body: original } = await request
+          .get(`/api/theses/${thesis.id}`)
+          .set(headers.supervisor)
+
+        const response = await request
+          .put(`/api/theses/${thesis.id}`)
+          .set(headers.supervisor)
+          .field('json', JSON.stringify(original))
+          .attach('researchPlan', ...pdf('new-plan.pdf'))
+
+        expect(response.status).toEqual(200)
+        expect(await getResearchPlan()).toMatchObject({
+          originalname: 'new-plan.pdf',
+          url: null,
+        })
+      })
     })
   })
 })

@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@mui/material'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
+import InsertLinkIcon from '@mui/icons-material/InsertLink'
 
 import { FileData } from '@backend/validators/thesisResponse'
 
 import Popup from '../../Common/Popup'
 import RemovableChip from '../../Common/RemovableChip'
 
-import { BASE_PATH } from '../../../../config'
+import {
+  getAttachmentLinkProps,
+  isStoredAttachment,
+} from './attachmentLinkProps'
 
 interface FilePreviewProps {
   file: File | FileData
@@ -29,14 +33,18 @@ const FilePreview = ({
   return (
     <>
       <RemovableChip
-        icon={<UploadFileIcon />}
+        icon={
+          isStoredAttachment(file) && file.url ? (
+            <InsertLinkIcon />
+          ) : (
+            <UploadFileIcon />
+          )
+        }
         variant="outlined"
         sx={{ maxWidth: 200 }}
         label={
-          'filename' in file ? (
-            <Link
-              href={`${BASE_PATH}/api/${isStudentView ? 'student/' : ''}attachments/${file.filename}`}
-            >
+          isStoredAttachment(file) ? (
+            <Link {...getAttachmentLinkProps(file, isStudentView)}>
               {file.name}
             </Link>
           ) : (

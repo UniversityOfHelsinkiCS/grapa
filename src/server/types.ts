@@ -80,9 +80,11 @@ export interface GraderData {
 }
 
 export interface FileData {
-  filename: string
+  id?: string
+  filename?: string | null
   name: string
-  mimetype: string
+  mimetype?: string | null
+  url?: string | null
 }
 
 export interface ThesisData {
@@ -140,6 +142,7 @@ export interface ProgramOptions {
   hideSendToEthesis?: boolean
   useMilestones?: boolean
   allowMilestoneAttachments?: boolean
+  allowAttachmentLinks?: boolean
   disableStudyTracks?: boolean
   useIdleState?: boolean
   supervisorApproval?: boolean
@@ -199,6 +202,11 @@ export interface ServerPutRequest extends Request {
     researchPlan?: Express.Multer.File[]
     waysOfWorking?: Express.Multer.File[]
   }
+  user: User
+}
+
+export interface ServerMilestoneAttachmentRequest extends Request {
+  body: { url?: unknown }
   user: User
 }
 

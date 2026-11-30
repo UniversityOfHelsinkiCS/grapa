@@ -1,7 +1,7 @@
 import type { Transaction } from 'sequelize'
 import fs from 'fs'
 
-import { Attachment, Thesis } from '../db/models/index.ts'
+import { Attachment, Program, Thesis } from '../db/models/index.ts'
 import type {
   ProgramOptions,
   ServerPostRequest,
@@ -12,6 +12,10 @@ import CustomNotFoundError from '../errors/NotFoundError.ts'
 import { sequelize } from '../db/connection.ts'
 import { MAX_MILESTONE_ATTACHMENTS } from '../../config.ts'
 import { getMilestoneCount } from '../../shared/utils/thesisUtils.ts'
+import {
+  isAttachmentLink,
+  isValidAttachmentUrl,
+} from '../../shared/utils/attachmentLinks.ts'
 import logger from '../util/logger.ts'
 
 const PATH_TO_FOLDER = '/opt/app-root/src/uploads/'
@@ -28,6 +32,22 @@ export const removeFile = (filename?: string | null) => {
   }
 }
 
+const assertLinksAllowed = (options: ProgramOptions | undefined) => {
+  if (!options?.allowAttachmentLinks) {
+    throw new CustomValidationError(
+      'Links are not allowed for this program',
+      {}
+    )
+  }
+}
+
+type LabelAttachmentData = {
+  filename: string | null
+  originalname: string
+  mimetype: string | null
+  url: string | null
+}
+
 export const handleAttachmentByLabel = async (
   req: ServerPostRequest | ServerPutRequest,
   thesisId: string,
@@ -36,47 +56,45 @@ export const handleAttachmentByLabel = async (
 ) => {
   const newFile = req.files[label] ? req.files[label][0] : null
   const fileMetadataFromClient = req.body[label]
+  const where = { thesisId, label }
 
-  const existingAttachment = await Attachment.findOne({
-    where: { thesisId, label },
-    transaction,
-  })
+  const existingAttachment = await Attachment.findOne({ where, transaction })
 
-  if (!newFile && !fileMetadataFromClient && existingAttachment) {
-    await Attachment.destroy({
-      where: { thesisId, label },
-      transaction,
-    })
+  let data: LabelAttachmentData | undefined
+  if (newFile) {
+    data = {
+      filename: newFile.filename,
+      originalname: newFile.originalname,
+      mimetype: newFile.mimetype,
+      url: null,
+    }
+  } else if (
+    isAttachmentLink(fileMetadataFromClient) &&
+    isValidAttachmentUrl(fileMetadataFromClient.url) &&
+    fileMetadataFromClient.url !== existingAttachment?.url
+  ) {
+    // Checked only for changed links, so saved links stay when the option is turned off
+    const program = await Program.findByPk(req.body.programId, { transaction })
+    assertLinksAllowed(program?.options as ProgramOptions | undefined)
 
-    removeFile(existingAttachment.filename)
-  } else if (newFile && existingAttachment) {
-    await Attachment.update(
-      {
-        filename: newFile.filename,
-        originalname: newFile.originalname,
-        mimetype: newFile.mimetype,
-      },
-      {
-        where: { thesisId, label },
-        transaction,
-      }
-    )
-    removeFile(existingAttachment.filename)
-  } else if (newFile && !existingAttachment) {
-    await Attachment.create(
-      {
-        thesisId,
-        filename: newFile.filename,
-        originalname: newFile.originalname,
-        mimetype: newFile.mimetype,
-        label,
-      },
-      { transaction }
-    )
+    const { url } = fileMetadataFromClient
+    data = { url, originalname: url, filename: null, mimetype: null }
   }
 
-  // NOTE: Do nothing if no new file and but fileMetadataFromClient is present.
-  // This means that the file was not changed
+  if (data && existingAttachment) {
+    await Attachment.update(data, { where, transaction })
+  } else if (data) {
+    await Attachment.create({ ...data, ...where }, { transaction })
+  } else if (!fileMetadataFromClient && existingAttachment) {
+    await Attachment.destroy({ where, transaction })
+  } else {
+    // The client sends back the metadata of an unchanged file or link
+    return
+  }
+
+  if (existingAttachment) {
+    transaction.afterCommit(() => removeFile(existingAttachment.filename))
+  }
 }
 
 export const deleteThesisAttachments = async (
@@ -92,7 +110,9 @@ export const deleteThesisAttachments = async (
     transaction: t,
   })
 
-  existingAttachments.forEach((attachment) => removeFile(attachment.filename))
+  t.afterCommit(() =>
+    existingAttachments.forEach((attachment) => removeFile(attachment.filename))
+  )
 }
 
 const getActiveMilestoneWhere = (thesis: Thesis) => {
@@ -116,15 +136,37 @@ const getActiveMilestoneWhere = (thesis: Thesis) => {
   return { thesisId: thesis.id, label: 'milestone', milestone: activeMilestone }
 }
 
+const toMilestoneAttachment = (
+  thesis: Thesis,
+  file: Express.Multer.File | undefined,
+  url: unknown
+) => {
+  if (!file && url !== undefined) {
+    assertLinksAllowed(thesis.program?.options as ProgramOptions | undefined)
+    if (!isValidAttachmentUrl(url)) {
+      throw new CustomValidationError('Link must be a valid http(s) URL', {})
+    }
+    return { url, originalname: url }
+  }
+
+  if (file?.mimetype !== 'application/pdf') {
+    throw new CustomValidationError('A PDF file is required', {})
+  }
+  return {
+    filename: file.filename,
+    originalname: file.originalname,
+    mimetype: file.mimetype,
+  }
+}
+
 export const saveMilestoneAttachment = async (
   thesis: Thesis,
-  file: Express.Multer.File | undefined
+  file: Express.Multer.File | undefined,
+  url: unknown
 ) => {
   try {
     const where = getActiveMilestoneWhere(thesis)
-    if (file?.mimetype !== 'application/pdf') {
-      throw new CustomValidationError('A PDF file is required', {})
-    }
+    const attachment = toMilestoneAttachment(thesis, file, url)
 
     await sequelize.transaction(async (transaction) => {
       await Thesis.findByPk(thesis.id, {
@@ -141,15 +183,7 @@ export const saveMilestoneAttachment = async (
         )
       }
 
-      await Attachment.create(
-        {
-          ...where,
-          filename: file.filename,
-          originalname: file.originalname,
-          mimetype: file.mimetype,
-        },
-        { transaction }
-      )
+      await Attachment.create({ ...where, ...attachment }, { transaction })
     })
   } catch (error) {
     removeFile(file?.filename)
@@ -157,16 +191,13 @@ export const saveMilestoneAttachment = async (
   }
 }
 
-export const deleteMilestoneAttachment = async (
-  thesis: Thesis,
-  filename: string
-) => {
+export const deleteMilestoneAttachment = async (thesis: Thesis, id: string) => {
   const existing = await Attachment.findOne({
-    where: { ...getActiveMilestoneWhere(thesis), filename },
+    where: { ...getActiveMilestoneWhere(thesis), id },
   })
 
   if (!existing) {
-    throw new CustomNotFoundError('Milestone file not found')
+    throw new CustomNotFoundError('Milestone attachment not found')
   }
 
   await existing.destroy()

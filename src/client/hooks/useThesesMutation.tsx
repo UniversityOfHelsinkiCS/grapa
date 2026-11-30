@@ -143,18 +143,22 @@ export const useMilestoneAttachmentMutation = (isStudentView?: boolean) =>
     mutationFn: async ({
       thesisId,
       files = [],
-      deleteFilename,
+      link,
+      deleteId,
     }: {
       thesisId: string
       files?: File[]
-      deleteFilename?: string
+      link?: string
+      deleteId?: string
     }) => {
       const apiPath = `${isStudentView ? '/student/theses/' : '/theses/'}${thesisId}/milestone-attachment`
 
-      if (deleteFilename) {
-        return apiClient.delete(
-          `${apiPath}/${encodeURIComponent(deleteFilename)}`
-        )
+      if (link) {
+        return apiClient.post(apiPath, { url: link })
+      }
+
+      if (deleteId) {
+        return apiClient.delete(`${apiPath}/${deleteId}`)
       }
 
       for (const file of files) {

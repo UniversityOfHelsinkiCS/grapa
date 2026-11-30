@@ -212,6 +212,13 @@
       "enableConfirm": "Are you sure you want to require a ways of working agreement?",
       "disableConfirm": "Are you sure you want to disable the ways of working agreement requirement?"
     },
+    "allowAttachmentLinks": {
+      "toggle": "Allow links instead of files",
+      "tooltip": "Users can give a link instead of uploading a file for the topic description, ways of working agreement and milestone files",
+      "confirmTitle": "Confirm attachment link setting",
+      "enableConfirm": "Are you sure you want to allow links instead of files?",
+      "disableConfirm": "Are you sure you want to disallow links? Existing links are kept."
+    },
     "hideSendToEthesis": {
       "toggle": "Hide \"Submit to E-thesis\" functionality",
       "tooltip": "Hides the Submit to E-thesis functionality from the degree program",
@@ -358,6 +365,7 @@
     "duplicateGraderEmailsContent": "Please check the graders' emails. Graders must have unique email addresses",
     "researchPlan": "Please upload a valid topic description file",
     "waysOfWorking": "Please upload a valid ways of working file",
+    "attachmentLink": "Enter a valid link starting with http:// or https://",
     "waysOfWorkingValidUntil": "Please provide the valid until date for the ways of working agreement",
     "startDate": "Start date must be before target date",
     "targetDate": "Target date must be after start date",
@@ -427,6 +435,9 @@
     "waysOfWorking": "Ways of working",
     "editThesisDialog": "Edit thesis",
     "uploadWaysOfWorking": "Upload ways of working",
+    "waysOfWorkingLink": "Or give a link to the ways of working agreement",
+    "researchPlanLink": "Or give a link to the topic description",
+    "addLink": "Add link",
     "waysOfWorkingValidUntil": "Ways of working valid until",
     "waysOfWorkingHelperText": "Ways of working file is mandatory if it's required in the programme",
     "uploadResearchPlan": "Upload topic description",
@@ -644,7 +655,9 @@
     "cancelButton": "Cancel",
     "inProgress": "In progress",
     "milestoneFileError": "Saving the file failed. Only PDF files up to {{size}} MB are allowed.",
+    "milestoneLinkError": "Saving the link failed. Check that the link is correct and try again.",
     "uploadFile": "Upload files",
+    "link": "Link",
     "milestoneFileCount": "{{count}} / {{max}} files",
     "milestoneFileLimitError": "A milestone can have up to {{max}} files. You can add {{count}} more.",
     "doneButtonUploadHint": "Upload the milestone's files before marking it as done",

@@ -11,6 +11,10 @@ import { getTotalPercentage } from '../services/thesisHelpers.ts'
 import { Program } from '../db/models/index.ts'
 import { VALID_THESIS_STATUSES } from '../../config.ts'
 import { getMilestoneCount } from '../../shared/utils/thesisUtils.ts'
+import {
+  isAttachmentLink,
+  isValidAttachmentUrl,
+} from '../../shared/utils/attachmentLinks.ts'
 
 const validateUser = (user: any) => {
   if (!user) {
@@ -259,6 +263,15 @@ export const thesisDataValidator = async (
     throw new CustomValidationError('Research plan is required', {
       researchPlan: ['Research plan is required'],
     })
+  }
+
+  for (const label of ['researchPlan', 'waysOfWorking'] as const) {
+    const value = thesisData[label]
+    if (isAttachmentLink(value) && !isValidAttachmentUrl(value.url)) {
+      throw new CustomValidationError('Link must be a valid http(s) URL', {
+        [label]: ['Link must be a valid http(s) URL'],
+      })
+    }
   }
 
   if (!thesisData.startDate) {

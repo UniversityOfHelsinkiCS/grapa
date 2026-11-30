@@ -39,7 +39,7 @@ import usePrograms from '../../hooks/usePrograms'
 import useEvents from '../../hooks/useEvents'
 import { useSingleThesis } from '../../hooks/useTheses'
 
-import { BASE_PATH, THESIS_STATUSES } from '../../../config'
+import { THESIS_STATUSES } from '../../../config'
 import EventsView from '../EventsView/EventsView'
 import EditTopicModal from './EditTopicModal'
 import { useId, useState } from 'react'
@@ -50,6 +50,7 @@ import {
   DescriptionOutlined,
   ExpandLess,
   ExpandMore,
+  InsertLink,
   PriorityHigh,
   Send,
 } from '@mui/icons-material'
@@ -59,6 +60,10 @@ import {
 } from '../../hooks/useThesesMutation'
 import useLoggedInUser from '../../hooks/useLoggedInUser'
 import { ProgressView } from './Progress/ProgressView'
+import {
+  getAttachmentLinkProps,
+  isStoredAttachment,
+} from './Dropzone/attachmentLinkProps'
 import {
   canApprove,
   canSetEthesisMilestones,
@@ -294,8 +299,9 @@ const Attachments = ({
         i18n.language
       ),
     })),
-  ].filter(
-    (fileContainer) => fileContainer.file && 'filename' in fileContainer.file
+  ]
+  const storedFiles = files.flatMap(({ file, ...rest }) =>
+    isStoredAttachment(file) ? [{ ...rest, file }] : []
   )
 
   return (
@@ -311,9 +317,9 @@ const Attachments = ({
         {t('thesisForm:appendices')}
       </Typography>
       <Stack sx={{ mt: 2, gap: 1, flexWrap: 'wrap' }} direction="row">
-        {files.map((fileContainer) => (
+        {storedFiles.map((fileContainer) => (
           <Link
-            href={`${BASE_PATH}/api/${isStudentView ? 'student/' : ''}attachments/${(fileContainer.file as FileData).filename}`}
+            {...getAttachmentLinkProps(fileContainer.file, isStudentView)}
             aria-label={[
               fileContainer.translation,
               fileContainer.description,
@@ -322,7 +328,7 @@ const Attachments = ({
               .filter(Boolean)
               .join(', ')}
             sx={{ textDecoration: 'none' }}
-            key={(fileContainer.file as FileData).filename}
+            key={fileContainer.file.id}
           >
             <Paper variant="outlined" sx={{}}>
               <Stack
@@ -336,7 +342,11 @@ const Attachments = ({
                   ':hover': { backgroundColor: '#EEE' },
                 }}
               >
-                <DescriptionOutlined></DescriptionOutlined>
+                {fileContainer.file.url ? (
+                  <InsertLink />
+                ) : (
+                  <DescriptionOutlined />
+                )}
                 <Stack sx={{ maxWidth: '20rem' }}>
                   <Typography sx={{ fontSize: '10pt', fontWeight: 600 }}>
                     {fileContainer.translation}

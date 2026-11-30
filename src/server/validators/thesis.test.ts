@@ -415,6 +415,30 @@ describe('validateThesisDataMiddleware', () => {
     await expectNoValidationError()
   })
 
+  it('should pass if researchPlan is a link', async () => {
+    req.body = {
+      ...req.body,
+      researchPlan: { url: 'https://example.com/plan', name: 'plan' },
+    }
+    req.files = {
+      ...req.files,
+      researchPlan: undefined,
+    }
+
+    await expectNoValidationError()
+  })
+
+  it.each([
+    ['researchPlan', 'javascript:alert(1)'],
+    ['researchPlan', 'ftp://example.com/plan'],
+    ['waysOfWorking', 'not a url'],
+  ])('should return an error if %s is the link %s', async (label, url) => {
+    req.body = { ...req.body, [label]: { url, name: 'file' } }
+    req.files = { ...req.files, [label]: undefined }
+
+    await expectValidationError('Link must be a valid http(s) URL')
+  })
+
   it('should not return an error if waysOfWorking is missing', async () => {
     req.body = {
       ...req.body,
