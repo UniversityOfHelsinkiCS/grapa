@@ -55,6 +55,19 @@ if (!inProduction) {
   )
 }
 
-const logger = winston.createLogger({ transports })
+// Errors can carry circular objects, like the Sequelize instance in a failed
+// migration's error, which the transports would throw on when turning them into JSON
+const keepOnlyMessage = winston.format((info) => {
+  try {
+    JSON.stringify(info)
+  } catch {
+    for (const key of Object.keys(info)) {
+      if (!['level', 'message', 'stack'].includes(key)) delete info[key]
+    }
+  }
+  return info
+})
+
+const logger = winston.createLogger({ format: keepOnlyMessage(), transports })
 
 export default logger
