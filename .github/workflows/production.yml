@@ -4,6 +4,9 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     uses: ./.github/workflows/test.yml
@@ -56,7 +59,7 @@ jobs:
         with:
           registry: registry.version.helsinki.fi
           username: kontit
-          password: ${{ secrets.VERSION_PUSH_SECRET }}
+          password: ${{ secrets.VERSION_PULL_SECRET }}
 
       - name: Pull image and create a container
         run: docker create --name grapa registry.version.helsinki.fi/toska/openshift/kontit/grapa:production

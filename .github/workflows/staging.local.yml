@@ -1,7 +1,11 @@
+# Unused, kept for a possible move to the self-hosted runner.
 name: Test and deploy to staging in local
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-push:

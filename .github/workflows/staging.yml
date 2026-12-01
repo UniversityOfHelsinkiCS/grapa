@@ -5,6 +5,14 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
+# Queued, not cancelled, so a deploy is never cut off and an older commit never deploys over a newer one
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
 jobs:
   test:
     uses: ./.github/workflows/test.yml

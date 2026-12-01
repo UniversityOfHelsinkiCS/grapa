@@ -3,6 +3,9 @@ name: Static Analysis and Tests on PR
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   static-analysis:
     if: ${{ github.event.pull_request.user.login != 'renovate[bot]' }}
