@@ -30,9 +30,8 @@ const MID_POINT_VERSION = {
 const addLinkButton = (page: Page, t: Translate, field: string) => {
   const name = t('thesisForm:addLink')
   return page
-    .locator('div')
+    .locator('form')
     .filter({ has: page.getByLabel(field, { exact: true }) })
-    .filter({ has: page.getByRole('button', { name }) })
     .last()
     .getByRole('button', { name })
 }
