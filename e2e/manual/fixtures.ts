@@ -50,9 +50,12 @@ type ManualFixtures = {
 }
 
 const narrationPass = process.env.MANUAL_PASS === 'narrate'
-// The narration pass runs the same steps without the pacing
-const pace = (ms: number) => (narrationPass ? 0 : ms)
-const scrollBehavior: ScrollBehavior = narrationPass ? 'instant' : 'smooth'
+// CI's tests: the steps without narration or a video
+const checkPass = process.env.MANUAL_PASS === 'check'
+// Both run the same steps as the recording without the pacing
+const unpaced = narrationPass || checkPass
+const pace = (ms: number) => (unpaced ? 0 : ms)
+const scrollBehavior: ScrollBehavior = unpaced ? 'instant' : 'smooth'
 
 // The screen changes only after the caption about it has been spoken, the cursor may point while it's spoken
 const untilSpoken = (page: Page, recording: Recording) =>
@@ -158,7 +161,7 @@ export const manualTest = test.extend<ManualOptions & ManualFixtures>({
 
       await use(recording)
 
-      if (!narrationPass)
+      if (!unpaced)
         await page.waitForTimeout(
           Math.max(0, recording.speakingUntil - Date.now()) + OUTRO_MS
         )
@@ -167,11 +170,7 @@ export const manualTest = test.extend<ManualOptions & ManualFixtures>({
       const trimMs = Math.max(0, (recording.firstCaptionMs ?? 0) - INTRO_MS)
       const durationMs = Date.now() - recording.startedAt - trimMs
       await page.close()
-      if (
-        narrationPass ||
-        !video ||
-        testInfo.status !== testInfo.expectedStatus
-      )
+      if (unpaced || !video || testInfo.status !== testInfo.expectedStatus)
         return
 
       const clips = recording.clips.map((clip) => ({
@@ -206,6 +205,7 @@ export const manualTest = test.extend<ManualOptions & ManualFixtures>({
 
   caption: async ({ page, lang, recording }, use, testInfo) => {
     await use(async (caption, minMs = 0) => {
+      if (checkPass) return
       const text = caption[lang]
 
       const narrator = await getNarrator()
@@ -311,7 +311,7 @@ export const manualTest = test.extend<ManualOptions & ManualFixtures>({
 
   pause: async ({ page }, use) => {
     await use(async (ms = STEP_DELAY) => {
-      if (!narrationPass) await page.waitForTimeout(ms)
+      if (!unpaced) await page.waitForTimeout(ms)
     })
   },
 })

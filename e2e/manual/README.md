@@ -10,8 +10,11 @@ npx playwright install chromium          # once
 npm run manual:record                    # every scenario in every language
 npm run manual:record -- milestones      # scenarios whose file name matches
 npm run manual:record -- --project=fi    # one language
+npm run manual:check                     # only runs the scenarios, see CI
 npm run manual:down                      # stops the stack and removes its data
 ```
+
+`manual:check` needs only the app, `docker compose -f docker-compose.manual.yml up -d --build app` starts it without the voice service.
 
 Videos go to `public/manual/<lang>/` (gitignored), listed in its `index.json`. `scripts/get_manual_videos.sh` pulls the newest ones recorded on master instead.
 
@@ -63,3 +66,5 @@ The voice is the shared [guide-video-voice](https://github.com/UniversityOfHelsi
 ## CI
 
 `.github/workflows/manual-videos.yml` records the videos every Sunday night when master has new commits since the published videos, and pushes them to the registry. Running it by hand from the Actions tab always records. Staging and production builds include the newest published ones. A failed video doesn't hold up the deploy.
+
+Every pull request, push to master and release also runs the scenarios with `manual:check` (`.github/workflows/test.yml`), one job per language: the same steps without the pacing, narration or video. A failing scenario stops the staging and production builds, and its trace is uploaded.

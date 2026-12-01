@@ -1,0 +1,62 @@
+name: Tests
+
+on: [workflow_call]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:front
+      - run: npm run test:integration
+
+  # The manual video scenarios without the pacing, narration or recording, see e2e/manual/README.md
+  manual-check:
+    # Labels and demo data differ by language, so each language can break on its own
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [fi, sv, en]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/manual-videos-setup
+        with:
+          record: false
+
+      - name: Run the scenarios
+        run: npm run manual:check -- --project="$PROJECT"
+        env:
+          PROJECT: ${{ matrix.project }}
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: manual-check-results-${{ matrix.project }}
+          path: test-results/manual
+          if-no-files-found: ignore
+          retention-days: 3
+          overwrite: true
+
+      - name: Check logs
+        if: failure()
+        run: docker compose -f docker-compose.manual.yml logs

@@ -28,6 +28,7 @@
     "manual:setup": "docker compose -f docker-compose.manual.yml --profile manual up --build",
     "manual:down": "docker compose -f docker-compose.manual.yml --profile manual down -v",
     "manual:record": "node e2e/manual/record.ts",
+    "manual:check": "MANUAL_PASS=check playwright test -c playwright.manual.config.ts",
     "prepare": "husky"
   },
   "dependencies": {

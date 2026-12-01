@@ -22,25 +22,4 @@ jobs:
 
   test:
     if: ${{ github.event.pull_request.user.login != 'renovate[bot]' }}
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Build project for testing
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Run linting
-        run: npm run lint
-
-      - name: Run type checking
-        run: npm run typecheck
-
-      - name: Run validation tests
-        run: npm run test
-
-      - name: Run integration tests
-        run: npm run test:integration
-
-      - name: Run frontend tests
-        run: npm run test:front
+    uses: ./.github/workflows/test.yml

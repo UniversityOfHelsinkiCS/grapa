@@ -165,4 +165,5 @@ e2e/manual/.narration-cache/
 !docker-compose.yml
 !docker-compose.manual.yml
 !.github/workflows/manual-videos.yml
+!.github/workflows/test.yml
 !.github/actions/*/action.yml
