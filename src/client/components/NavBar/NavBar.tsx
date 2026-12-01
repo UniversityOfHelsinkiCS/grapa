@@ -38,6 +38,7 @@ import {
   PositionedMenuLinkItem,
   PositionedMenuTextItem,
 } from './PositionedMenu'
+import { NavBarDecoration, navBarSx, navItemSx } from './themes'
 
 export const navStyles = {
   appbar: {
@@ -66,6 +67,7 @@ export const navStyles = {
     textDecoration: 'none',
   },
   navBox: {
+    ...navItemSx,
     display: 'inline-flex',
     alignItems: 'center',
     color: 'inherit',
@@ -91,6 +93,7 @@ export const navStyles = {
     },
   },
   navlink: {
+    ...navItemSx,
     color: 'white',
     borderRadius: '0.5rem',
     fontWeight: 700,
@@ -407,7 +410,12 @@ const NavBar = () => {
 
   return (
     <>
-      <AppBar elevation={0} position="relative" sx={navStyles.appbar}>
+      <AppBar
+        elevation={0}
+        position="relative"
+        sx={[navStyles.appbar, navBarSx]}
+      >
+        <NavBarDecoration />
         <Container maxWidth={false}>
           <Toolbar sx={navStyles.toolbar} disableGutters>
             <Box sx={navStyles.navBox}>
