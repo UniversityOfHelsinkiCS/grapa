@@ -1,6 +1,5 @@
 import express from 'express'
 import cors from 'cors'
-import * as Sentry from '@sentry/node'
 
 import errorHandler from '../middleware/error.ts'
 import userMiddleware from '../middleware/user.ts'
@@ -27,12 +26,9 @@ import logoutRouter from './logout.ts'
 
 import { inDevelopment, inE2EMode, inTest, localOIDC } from '../../config.ts'
 import { DEMO_DATA_ENABLED } from '../util/config.ts'
-import initializeSentry from '../util/sentry.ts'
 import sentryUserMiddleware from '../middleware/sentry.ts'
 
 const router = express()
-
-initializeSentry()
 
 router.use(cors())
 router.use(express.json())
@@ -82,8 +78,6 @@ router.use('/programs', programRouter)
 router.use('/departments', departmentRouter)
 router.use('/department-admins', departmentAdminRouter)
 router.use('/ethesis-admins', ethesisAdminRouter)
-
-Sentry.setupExpressErrorHandler(router)
 
 router.use(errorHandler)
 
