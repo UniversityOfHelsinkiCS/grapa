@@ -40,6 +40,7 @@ import {
   handleChangeEventLogs,
   thesesToCsv,
   buildThesisIncludes,
+  type CsvRowsPer,
 } from '../services/thesisHelpers.ts'
 
 import {
@@ -131,10 +132,13 @@ thesisRouter.get(
     const result = await getPaginatedTheses(query)
 
     const language = (req.query.language as string) || 'fi'
+    const rowsPer: CsvRowsPer =
+      req.query.rowsPer === 'supervision' ? 'supervision' : 'thesis'
     const csvString = thesesToCsv(
       result.theses,
       language,
-      req.hideStudentNumbers
+      req.hideStudentNumbers,
+      rowsPer
     )
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8')

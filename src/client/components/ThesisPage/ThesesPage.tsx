@@ -369,8 +369,13 @@ const ThesesPage = ({
           }
           showEthesisDateColumn={showEthesisDateColumn}
           previewRegionId={previewRegionId}
-          onExportCsv={() =>
-            exportCsv(`theses-export-${dayjs().format('YYYY-MM-DD')}.csv`)
+          onExportCsv={(rowsPer) =>
+            exportCsv(
+              rowsPer === 'supervision'
+                ? `supervisions-export-${dayjs().format('YYYY-MM-DD')}.csv`
+                : `theses-export-${dayjs().format('YYYY-MM-DD')}.csv`,
+              rowsPer
+            )
           }
           filterViews={
             hideFiltering

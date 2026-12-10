@@ -56,8 +56,10 @@ import {
   Close,
   Check,
   Download,
+  ArrowDropDown,
 } from '@mui/icons-material'
 import usePrograms from '../../hooks/usePrograms'
+import type { CsvRowsPer } from '../../hooks/useTheses'
 import { PrethesisHelp } from '../PrethesisHelp/PrethesisHelp'
 import { useChangeThesisStatusMutation } from '../../hooks/useThesesMutation'
 import {
@@ -119,7 +121,7 @@ interface Props {
   noAddThesisButton: boolean
   showSupervisors?: boolean
   availableMilestones?: number[]
-  onExportCsv?: () => void
+  onExportCsv?: (rowsPer: CsvRowsPer) => void
   showMilestonePercentage?: boolean
   hideFiltering?: boolean
   showEthesisDateColumn?: boolean
@@ -182,6 +184,14 @@ const ThesisTable = ({
   }
   const handleMenuClose = () => {
     setAnchorEl(null)
+  }
+
+  const [exportAnchorEl, setExportAnchorEl] =
+    React.useState<null | HTMLElement>(null)
+  const exportMenuOpen = Boolean(exportAnchorEl)
+  const handleExport = (rowsPer: CsvRowsPer) => {
+    setExportAnchorEl(null)
+    onExportCsv?.(rowsPer)
   }
 
   const handleNewThesisClick = () => {
@@ -1130,22 +1140,47 @@ const ThesisTable = ({
         {!isStudentView && (
           <Stack direction="row" sx={{ gap: 2, alignItems: 'center' }}>
             {onExportCsv && (
-              <Tooltip title={t('common:exportCsvTooltip')} placement="top">
-                <Button
-                  variant="outlined"
-                  color="secondary"
-                  startIcon={<Download />}
-                  sx={{
-                    height: 40,
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    whiteSpace: 'nowrap',
+              <Box>
+                <Tooltip title={t('common:exportCsvTooltip')} placement="top">
+                  <Button
+                    id="export-csv-button"
+                    variant="outlined"
+                    color="secondary"
+                    startIcon={<Download />}
+                    endIcon={<ArrowDropDown />}
+                    aria-haspopup="menu"
+                    aria-controls={
+                      exportMenuOpen ? 'export-csv-menu' : undefined
+                    }
+                    aria-expanded={exportMenuOpen}
+                    sx={{
+                      height: 40,
+                      fontWeight: 600,
+                      textTransform: 'none',
+                      whiteSpace: 'nowrap',
+                    }}
+                    onClick={(event) => setExportAnchorEl(event.currentTarget)}
+                  >
+                    {t('common:exportCsv')}
+                  </Button>
+                </Tooltip>
+                <Menu
+                  id="export-csv-menu"
+                  anchorEl={exportAnchorEl}
+                  open={exportMenuOpen}
+                  onClose={() => setExportAnchorEl(null)}
+                  slotProps={{
+                    list: { 'aria-labelledby': 'export-csv-button' },
                   }}
-                  onClick={onExportCsv}
                 >
-                  {t('common:exportCsv')}
-                </Button>
-              </Tooltip>
+                  <MenuItem onClick={() => handleExport('thesis')}>
+                    {t('common:exportCsvPerThesis')}
+                  </MenuItem>
+                  <MenuItem onClick={() => handleExport('supervision')}>
+                    {t('common:exportCsvPerSupervision')}
+                  </MenuItem>
+                </Menu>
+              </Box>
             )}
 
             <TextField

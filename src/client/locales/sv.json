@@ -30,6 +30,8 @@
     "otherSettings": "Andra inställningar",
     "exportCsv": "Exportera CSV",
     "exportCsvTooltip": "Filen använder kommatecken (,) för att separera kolumner. Om ditt kalkylprogram frågar, välj kommatecken som avgränsare.",
+    "exportCsvPerThesis": "En rad per avhandling",
+    "exportCsvPerSupervision": "En rad per handledare",
     "editButton": "Redigera",
     "approveButton": "Godkänn",
     "rejectButton": "Avslå",

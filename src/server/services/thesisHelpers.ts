@@ -1338,7 +1338,22 @@ export const escapeCsv = (str: unknown) => {
     : stringified
 }
 
-const CSV_COLUMNS = [
+type CsvColumn = {
+  header: string
+  containsStudentNumbers?: boolean
+  perThesisOnly?: boolean
+  perSupervisionOnly?: boolean
+  getValue: (t: ThesisData, lang: string, s?: SupervisionData) => unknown
+}
+
+export type CsvRowsPer = 'thesis' | 'supervision'
+
+const CSV_COLUMNS: CsvColumn[] = [
+  {
+    header: 'Thesis ID',
+    perSupervisionOnly: true,
+    getValue: (t: ThesisData) => t.id,
+  },
   {
     header: 'Program ID',
     getValue: (t: ThesisData) => t.programId,
@@ -1392,10 +1407,35 @@ const CSV_COLUMNS = [
   },
   {
     header: 'Supervisors',
+    perThesisOnly: true,
     getValue: (t: ThesisData) =>
       t.supervisions
         ?.map((s) => `${s.user?.lastName} ${s.user?.firstName}`)
         .join(', '),
+  },
+  {
+    header: 'Supervision Percentages',
+    perThesisOnly: true,
+    getValue: (t: ThesisData) =>
+      t.supervisions?.map((s) => s.percentage).join(', '),
+  },
+  {
+    header: 'Supervisor',
+    perSupervisionOnly: true,
+    getValue: (_t: ThesisData, _lang: string, s?: SupervisionData) =>
+      s ? `${s.user?.lastName} ${s.user?.firstName}` : '',
+  },
+  {
+    header: 'Supervisor Email',
+    perSupervisionOnly: true,
+    getValue: (_t: ThesisData, _lang: string, s?: SupervisionData) =>
+      s?.user?.email,
+  },
+  {
+    header: 'Supervision Percentage',
+    perSupervisionOnly: true,
+    getValue: (_t: ThesisData, _lang: string, s?: SupervisionData) =>
+      s?.percentage,
   },
   {
     header: 'Seminar instructors',
@@ -1420,15 +1460,29 @@ const CSV_COLUMNS = [
 export const thesesToCsv = (
   theses: ThesisData[],
   language = 'fi',
-  hideStudentNumbers = false
+  hideStudentNumbers = false,
+  rowsPer: CsvRowsPer = 'thesis'
 ) => {
-  const columns = hideStudentNumbers
-    ? CSV_COLUMNS.filter((col) => !col.containsStudentNumbers)
-    : CSV_COLUMNS
+  const perSupervision = rowsPer === 'supervision'
+  const columns = CSV_COLUMNS.filter(
+    (col) =>
+      !(hideStudentNumbers && col.containsStudentNumbers) &&
+      !(perSupervision ? col.perThesisOnly : col.perSupervisionOnly)
+  )
   const headers = columns.map((col) => col.header)
 
-  const rows = theses.map((t) =>
-    columns.map((col) => escapeCsv(col.getValue(t, language)))
+  // Theses without supervisors keep one row so the export still lists every thesis
+  type RowSource = [ThesisData, SupervisionData | undefined]
+  const rowSources: RowSource[] = perSupervision
+    ? theses.flatMap((t): RowSource[] =>
+        t.supervisions?.length
+          ? t.supervisions.map((s): RowSource => [t, s])
+          : [[t, undefined]]
+      )
+    : theses.map((t): RowSource => [t, undefined])
+
+  const rows = rowSources.map(([t, s]) =>
+    columns.map((col) => escapeCsv(col.getValue(t, language, s)))
   )
 
   return (

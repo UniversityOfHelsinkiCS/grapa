@@ -30,6 +30,8 @@
     "otherSettings": "Other settings",
     "exportCsv": "Export CSV",
     "exportCsvTooltip": "The file uses commas (,) to separate columns. If asked by your spreadsheet program, choose comma as the delimiter.",
+    "exportCsvPerThesis": "One row per thesis",
+    "exportCsvPerSupervision": "One row per supervisor",
     "editButton": "Edit",
     "approveButton": "Approve",
     "rejectButton": "Reject",

@@ -30,6 +30,8 @@
     "otherSettings": "Muut asetukset",
     "exportCsv": "Vie CSV",
     "exportCsvTooltip": "Tiedosto käyttää pilkkuja (,) sarakkeiden erottamiseen. Jos taulukkolaskentaohjelmasi kysyy, valitse erottimeksi pilkku.",
+    "exportCsvPerThesis": "Yksi rivi per tutkielma",
+    "exportCsvPerSupervision": "Yksi rivi per ohjaaja",
     "approveButton": "Hyväksy",
     "rejectButton": "Hylkää",
     "approveButtonConfirmTitle": "Vahvista hyväksyntä",

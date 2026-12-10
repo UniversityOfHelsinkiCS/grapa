@@ -114,11 +114,16 @@ export const usePaginatedTheses = (params: UsePaginatedThesesParams) => {
   }
 }
 
+export type CsvRowsPer = 'thesis' | 'supervision'
+
 export const useExportThesesCsv = (params: UsePaginatedThesesParams) => {
   const { i18n } = useTranslation()
   const { language } = i18n
 
-  const exportCsv = async (filename = 'theses.csv') => {
+  const exportCsv = async (
+    filename = 'theses.csv',
+    rowsPer: CsvRowsPer = 'thesis'
+  ) => {
     const endpoint = '/theses/csv'
 
     const { data } = await apiClient.get(endpoint, {
@@ -142,6 +147,7 @@ export const useExportThesesCsv = (params: UsePaginatedThesesParams) => {
         isThesisVeryLate: params.isThesisVeryLate,
         onlyCurrent: params.onlyCurrent,
         language,
+        rowsPer,
         ...params.order,
       },
       responseType: 'blob',
