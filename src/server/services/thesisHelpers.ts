@@ -1352,7 +1352,7 @@ const CSV_COLUMNS = [
       t.startDate ? dayjs(t.startDate).format('YYYY-MM-DD') : '',
   },
   {
-    header: 'Target Date',
+    header: 'Target/Completion Date',
     getValue: (t: ThesisData) =>
       t.targetDate ? dayjs(t.targetDate).format('YYYY-MM-DD') : '',
   },
